@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Professional Notes App</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .note-row {
+      transition: all 0.2s ease;
+    }
+    
+    .note-row:hover {
+      background-color: #f9fafb;
+    }
+    
+    .note-card {
+      transition: all 0.2s ease;
+    }
+    
+    .note-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    
+    .btn {
+      transition: all 0.2s ease;
+    }
+    
+    .btn:active {
+      transform: scale(0.98);
+    }
+    
+    .sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    
+    .sortable:hover {
+      background-color: #f3f4f6;
+    }
+    
+    .empty-state {
+      transition: all 0.3s ease;
+    }
+    
+    .pagination-btn.active {
+      background-color: #3b82f6;
+      color: white;
+    }
+    
+    .category-tag {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    
+    .modal {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      transform: translateY(-10px);
+    }
+    
+    .modal-open {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .modal-overlay {
+      transition: opacity 0.3s ease;
+    }
+    
+    @media (max-width: 320px) {
+      .container-narrow {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+      
+      .btn-text {
+        font-size: 0.75rem;
+      }
+      
+      .table-cell {
+        font-size: 0.75rem;
+        padding: 0.5rem 0.25rem;
+      }
+      
+      .search-input {
+        font-size: 0.875rem;
+      }
+      
+      .view-toggle button {
+        padding: 0.5rem;
+      }
+      
+      .modal {
+        width: 90%;
+        max-height: 80vh;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 text-gray-800 min-h-screen flex flex-col items-center py-6 px-4">
+
+  <div class="bg-white rounded-2xl shadow-lg w-full max-w-6xl overflow-hidden container-narrow">
+    <!-- App Header -->
+    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold flex items-center">
+            <i class="fas fa-sticky-note mr-3"></i> Notes App
+          </h1>
+          <p class="text-blue-100 text-sm mt-1">Your thoughts, organized</p>
+        </div>
+        <div class="bg-white/20 p-2 rounded-lg">
+          <i class="fas fa-lightbulb text-xl"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Note Section -->
+    <div class="p-6 border-b border-gray-100">
+      <div class="mb-4">
+        <label for="noteInput" class="block text-sm font-medium text-gray-700 mb-2">
+          Add New Note
+        </label>
+        <textarea 
+          id="noteInput" 
+          rows="3" 
+          placeholder="What's on your mind?"
+          class="w-full border border-gray-300 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none shadow-sm"
+        ></textarea>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label for="categorySelect" class="block text-sm font-medium text-gray-700 mb-2">
+            Category
+          </label>
+          <div class="flex gap-2">
+            <select id="categorySelect" class="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+              <option value="general">General</option>
+              <option value="work">Work</option>
+              <option value="personal">Personal</option>
+              <option value="ideas">Ideas</option>
+              <option value="reminders">Reminders</option>
+            </select>
+            <button id="addCategoryBtn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors btn flex items-center" title="Add Category">
+              <i class="fas fa-plus"></i>
+            </button>
+            <button id="deleteCategoryBtn" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors btn flex items-center" title="Delete Category">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="newCategoryInput" class="block text-sm font-medium text-gray-700 mb-2">
+            New Category
+          </label>
+          <div class="flex gap-2">
+            <input 
+              type="text" 
+              id="newCategoryInput" 
+              placeholder="Category name"
+              class="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+            <button id="createCategoryBtn" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors btn flex items-center">
+              <i class="fas fa-check"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <button 
+        id="addNoteBtn"
+        class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold py-3 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md flex items-center justify-center btn"
+      >
+        <i class="fas fa-plus mr-2"></i> Add Note
+      </button>
+    </div>
+
+    <!-- Search and Controls -->
+    <div class="p-4 border-b border-gray-100 bg-gray-50">
+      <div class="flex flex-col md:flex-row gap-4">
+        <div class="flex flex-col sm:flex-row gap-3 flex-grow">
+          <div class="relative flex-grow">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fas fa-search text-gray-400"></i>
+            </div>
+            <input 
+              type="text" 
+              id="searchInput" 
+              placeholder="Search notes..." 
+              class="search-input w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+          </div>
+          <div class="flex gap-2">
+            <button 
+              id="clearSearchBtn"
+              class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors btn flex items-center"
+            >
+              <i class="fas fa-times mr-1"></i> Clear
+            </button>
+            <button 
+              id="exportBtn"
+              class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors btn flex items-center"
+            >
+              <i class="fas fa-download mr-1"></i> Export
+            </button>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <div class="view-toggle flex bg-gray-200 rounded-lg p-1">
+            <button id="tableViewBtn" class="px-3 py-2 rounded-md bg-white shadow-sm btn" title="Table View">
+              <i class="fas fa-table"></i>
+            </button>
+            <button id="cardViewBtn" class="px-3 py-2 rounded-md btn" title="Card View">
+              <i class="fas fa-th-large"></i>
+            </button>
+          </div>
+          <select id="categoryFilter" class="border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <option value="all">All Categories</option>
+            <option value="general">General</option>
+            <option value="work">Work</option>
+            <option value="personal">Personal</option>
+            <option value="ideas">Ideas</option>
+            <option value="reminders">Reminders</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes Table View -->
+    <div id="tableView" class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 border-b border-gray-200">
+          <tr>
+            <th class="table-cell py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sortable" data-sort="date">
+              Date <i class="fas fa-sort ml-1"></i>
+            </th>
+            <th class="table-cell py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sortable" data-sort="content">
+              Note Content <i class="fas fa-sort ml-1"></i>
+            </th>
+            <th class="table-cell py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sortable" data-sort="category">
+              Category <i class="fas fa-sort ml-1"></i>
+            </th>
+            <th class="table-cell py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody id="notesTableBody" class="divide-y divide-gray-200">
+          <!-- Notes will be dynamically inserted here -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Notes Card View -->
+    <div id="cardView" class="hidden p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Notes cards will be dynamically inserted here -->
+    </div>
+    
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden p-8 text-center empty-state">
+      <div class="bg-blue-50 rounded-2xl p-6 inline-block mb-4">
+        <i class="fas fa-sticky-note text-blue-500 text-4xl"></i>
+      </div>
+      <h3 class="text-lg font-medium text-gray-700 mb-2">No notes yet</h3>
+      <p class="text-gray-500 text-sm max-w-xs mx-auto">Add your first note above to get started. Your notes will be saved automatically.</p>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="p-4 border-t border-gray-200 bg-gray-50 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="text-sm text-gray-600">
+        Showing <span id="visibleCount">0</span> of <span id="totalCount">0</span> notes
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="prevPageBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors btn">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+        <div id="pageNumbers" class="flex gap-1">
+          <!-- Page numbers will be dynamically inserted here -->
+        </div>
+        <button id="nextPageBtn" class="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors btn">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+      <div class="text-sm text-gray-600">
+        Sorted by: <span id="sortIndicator">Date (Newest First)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-3 rounded-lg shadow-lg transition-all duration-300 opacity-0 hidden">
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- Review Note Modal -->
+  <div id="reviewModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden modal-overlay">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto modal">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-semibold text-gray-800">Note Details</h3>
+        <button id="closeModalBtn" class="text-gray-500 hover:text-gray-700 btn">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="mb-4">
+        <span id="modalCategory" class="category-tag"></span>
+        <span id="modalDate" class="text-xs text-gray-500 ml-2"></span>
+      </div>
+      <p id="modalContent" class="text-gray-700 whitespace-pre-wrap"></p>
+    </div>
+  </div>
+
+  <script>
+    const noteInput = document.getElementById('noteInput');
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    const notesTableBody = document.getElementById('notesTableBody');
+    const cardView = document.getElementById('cardView');
+    const tableView = document.getElementById('tableView');
+    const emptyState = document.getElementById('emptyState');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const visibleCount = document.getElementById('visibleCount');
+    const totalCount = document.getElementById('totalCount');
+    const sortIndicator = document.getElementById('sortIndicator');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+    const sortableHeaders = document.querySelectorAll('.sortable');
+    const tableViewBtn = document.getElementById('tableViewBtn');
+    const cardViewBtn = document.getElementById('cardViewBtn');
+    const categorySelect = document.getElementById('categorySelect');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const newCategoryInput = document.getElementById('newCategoryInput');
+    const createCategoryBtn = document.getElementById('createCategoryBtn');
+    const addCategoryBtn = document.getElementById('addCategoryBtn');
+    const deleteCategoryBtn = document.getElementById('deleteCategoryBtn');
+    const pagination = document.getElementById('pagination');
+    const pageNumbers = document.getElementById('pageNumbers');
+    const prevPageBtn = document.getElementById('prevPageBtn');
+    const nextPageBtn = document.getElementById('nextPageBtn');
+    const reviewModal = document.getElementById('reviewModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalContent = document.getElementById('modalContent');
+    const modalCategory = document.getElementById('modalCategory');
+    const modalDate = document.getElementById('modalDate');
+
+    // App state
+    let notes = JSON.parse(localStorage.getItem('notes')) || [];
+    let categories = JSON.parse(localStorage.getItem('categories')) || ['general', 'work', 'personal', 'ideas', 'reminders'];
+    let currentSort = { field: 'date', direction: 'desc' };
+    let searchQuery = '';
+    let categoryFilterValue = 'all';
+    let currentView = 'table';
+    let currentPage = 1;
+    const notesPerPage = 6;
+
+    // Initialize categories in dropdowns
+    function initializeCategories() {
+      while (categorySelect.options.length > 0) {
+        categorySelect.remove(0);
+      }
+      
+      while (categoryFilter.options.length > 1) {
+        categoryFilter.remove(1);
+      }
+      
+      categories.forEach(category => {
+        const option1 = document.createElement('option');
+        option1.value = category;
+        option1.textContent = category.charAt(0).toUpperCase() + category.slice(1);
+        categorySelect.appendChild(option1);
+        
+        const option2 = document.createElement('option');
+        option2.value = category;
+        option2.textContent = category.charAt(0).toUpperCase() + category.slice(1);
+        categoryFilter.appendChild(option2);
+      });
+    }
+
+    // Show toast notification
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.remove('hidden', 'opacity-0');
+      toast.classList.add('opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2000);
+    }
+
+    // Update notes count
+    function updateNotesCount(filteredNotes) {
+      totalCount.textContent = notes.length;
+      visibleCount.textContent = filteredNotes ? filteredNotes.length : notes.length;
+    }
+
+    // Format date for display
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', { 
+        year: 'numeric',
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // Get category color
+    function getCategoryColor(category) {
+      const colors = {
+        general: 'bg-gray-100 text-gray-800',
+        work: 'bg-blue-100 text-blue-800',
+        personal: 'bg-green-100 text-green-800',
+        ideas: 'bg-purple-100 text-purple-800',
+        reminders: 'bg-yellow-100 text-yellow-800'
+      };
+      return colors[category] || 'bg-gray-100 text-gray-800';
+    }
+
+    // Sort notes based on current sort settings
+    function sortNotes(notesToSort) {
+      return [...notesToSort].sort((a, b) => {
+        let aValue, bValue;
+        
+        if (currentSort.field === 'date') {
+          aValue = new Date(a.date);
+          bValue = new Date(b.date);
+        } else if (currentSort.field === 'category') {
+          aValue = a.category.toLowerCase();
+          bValue = b.category.toLowerCase();
+        } else {
+          aValue = a.content.toLowerCase();
+          bValue = b.content.toLowerCase();
+        }
+        
+        if (aValue < bValue) {
+          return currentSort.direction === 'asc' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return currentSort.direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+
+    // Filter notes based on search query and category
+    function filterNotes() {
+      let filtered = notes;
+      
+      if (searchQuery) {
+        filtered = filtered.filter(note => 
+          note.content.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+      
+      if (categoryFilterValue !== 'all') {
+        filtered = filtered.filter(note => 
+          note.category === categoryFilterValue
+        );
+      }
+      
+      return filtered;
+    }
+
+    // Update sort indicator
+    function updateSortIndicator() {
+      const fieldName = currentSort.field === 'date' ? 'Date' : 
+                       currentSort.field === 'category' ? 'Category' : 'Content';
+      const directionName = currentSort.direction === 'asc' ? 'Ascending' : 'Descending';
+      sortIndicator.textContent = `${fieldName} (${directionName})`;
+    }
+
+    // Render pagination controls
+    function renderPagination(totalPages) {
+      pageNumbers.innerHTML = '';
+      
+      if (totalPages <= 1) {
+        pagination.classList.add('hidden');
+        return;
+      }
+      
+      pagination.classList.remove('hidden');
+      
+      let startPage = Math.max(1, currentPage - 2);
+      let endPage = Math.min(totalPages, currentPage + 2);
+      
+      if (currentPage <= 3) {
+        endPage = Math.min(5, totalPages);
+      }
+      if (currentPage >= totalPages - 2) {
+        startPage = Math.max(1, totalPages - 4);
+      }
+      
+      for (let i = startPage; i <= endPage; i++) {
+        const pageBtn = document.createElement('button');
+        pageBtn.className = `px-3 py-1 rounded-lg transition-colors btn ${i === currentPage ? 'active bg-blue-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`;
+        pageBtn.textContent = i;
+        pageBtn.addEventListener('click', () => {
+          currentPage = i;
+          renderNotes();
+        });
+        pageNumbers.appendChild(pageBtn);
+      }
+      
+      prevPageBtn.disabled = currentPage === 1;
+      nextPageBtn.disabled = currentPage === totalPages;
+      
+      prevPageBtn.className = `px-3 py-1 rounded-lg transition-colors btn ${currentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`;
+      nextPageBtn.className = `px-3 py-1 rounded-lg transition-colors btn ${currentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`;
+    }
+
+    // Display notes in table view
+    function renderTableView(notesToRender) {
+      notesTableBody.innerHTML = '';
+      
+      notesToRender.forEach((note, index) => {
+        const originalIndex = notes.findIndex(n => n.id === note.id);
+        const noteRow = document.createElement('tr');
+        noteRow.className = 'note-row';
+        
+        noteRow.innerHTML = `
+          <td class="table-cell py-3 px-4 text-sm text-gray-700 whitespace-nowrap">
+            ${formatDate(note.date)}
+          </td>
+          <td class="table-cell py-3 px-4 text-sm text-gray-700">
+            <div class="max-w-xs md:max-w-md lg:max-w-lg xl:max-w-xl truncate" title="${note.content}">
+              ${note.content}
+            </div>
+          </td>
+          <td class="table-cell py-3 px-4 text-sm text-gray-700">
+            <span class="category-tag ${getCategoryColor(note.category)}">
+              ${note.category.charAt(0).toUpperCase() + note.category.slice(1)}
+            </span>
+          </td>
+          <td class="table-cell py-3 px-4 text-sm font-medium">
+            <div class="flex space-x-2">
+              <button onclick="reviewNote(${originalIndex})" class="text-green-600 hover:text-green-900 btn" title="Review">
+                <i class="fas fa-eye"></i>
+              </button>
+              <button onclick="copyNote(${originalIndex})" class="text-blue-600 hover:text-blue-900 btn" title="Copy">
+                <i class="fas fa-copy"></i>
+              </button>
+              <button onclick="editNote(${originalIndex})" class="text-indigo-600 hover:text-indigo-900 btn" title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button onclick="deleteNote(${originalIndex})" class="text-red-600 hover:text-red-900 btn" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        notesTableBody.appendChild(noteRow);
+      });
+    }
+
+    // Display notes in card view
+    function renderCardView(notesToRender) {
+      cardView.innerHTML = '';
+      
+      notesToRender.forEach((note, index) => {
+        const originalIndex = notes.findIndex(n => n.id === note.id);
+        const noteCard = document.createElement('div');
+        noteCard.className = 'note-card bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-all h-full flex flex-col';
+        
+        noteCard.innerHTML = `
+          <div class="flex justify-between items-start mb-2">
+            <span class="text-xs text-gray-500">${formatDate(note.date)}</span>
+            <span class="category-tag ${getCategoryColor(note.category)} text-xs">
+              ${note.category.charAt(0).toUpperCase() + note.category.slice(1)}
+            </span>
+          </div>
+          <p class="text-gray-700 mb-4 flex-grow whitespace-pre-wrap overflow-hidden" style="max-height: 120px;">
+            ${note.content}
+          </p>
+          <div class="flex justify-between pt-3 border-t border-gray-100">
+            <button onclick="reviewNote(${originalIndex})" class="text-green-600 hover:text-green-900 btn flex items-center text-sm">
+              <i class="fas fa-eye mr-1"></i> Review
+            </button>
+            <div class="flex space-x-2">
+              <button onclick="copyNote(${originalIndex})" class="text-blue-600 hover:text-blue-900 btn flex items-center text-sm">
+                <i class="fas fa-copy mr-1"></i> Copy
+              </button>
+              <button onclick="editNote(${originalIndex})" class="text-indigo-600 hover:text-indigo-900 btn" title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button onclick="deleteNote(${originalIndex})" class="text-red-600 hover:text-red-900 btn" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        cardView.appendChild(noteCard);
+      });
+    }
+
+    // Display notes based on current view
+    function renderNotes() {
+      const filteredNotes = filterNotes();
+      const sortedNotes = sortNotes(filteredNotes);
+      const totalPages = Math.ceil(sortedNotes.length / notesPerPage);
+      
+      if (currentPage > totalPages && totalPages > 0) {
+        currentPage = totalPages;
+      } else if (totalPages === 0) {
+        currentPage = 1;
+      }
+      
+      const startIndex = (currentPage - 1) * notesPerPage;
+      const endIndex = startIndex + notesPerPage;
+      const paginatedNotes = sortedNotes.slice(startIndex, endIndex);
+      
+      updateNotesCount(filteredNotes);
+      updateSortIndicator();
+      renderPagination(totalPages);
+      
+      if (sortedNotes.length === 0) {
+        emptyState.classList.remove('hidden');
+        tableView.classList.add('hidden');
+        cardView.classList.add('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      if (currentView === 'table') {
+        tableView.classList.remove('hidden');
+        cardView.classList.add('hidden');
+        renderTableView(paginatedNotes);
+      } else {
+        tableView.classList.add('hidden');
+        cardView.classList.remove('hidden');
+        renderCardView(paginatedNotes);
+      }
+    }
+
+    // Add Note
+    addNoteBtn.addEventListener('click', () => {
+      const noteText = noteInput.value.trim();
+      if (!noteText) {
+        showToast('Please enter a note!');
+        noteInput.focus();
+        return;
+      }
+      
+      const newNote = {
+        id: Date.now().toString(),
+        content: noteText,
+        category: categorySelect.value,
+        date: new Date().toISOString()
+      };
+      
+      notes.push(newNote);
+      localStorage.setItem('notes', JSON.stringify(notes));
+      noteInput.value = '';
+      renderNotes();
+      showToast('Note added successfully!');
+    });
+
+    // Allow adding note with Enter key (with Shift for new line)
+    noteInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addNoteBtn.click();
+      }
+    });
+
+    // Search functionality
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      currentPage = 1;
+      renderNotes();
+    });
+
+    // Clear search
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      currentPage = 1;
+      renderNotes();
+    });
+
+    // Export functionality
+    exportBtn.addEventListener('click', () => {
+      const dataStr = JSON.stringify(notes, null, 2);
+      const dataBlob = new Blob([dataStr], {type: 'application/json'});
+      
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(dataBlob);
+      link.download = 'notes-export.json';
+      link.click();
+      
+      showToast('Notes exported successfully!');
+    });
+
+    // Sort functionality
+    sortableHeaders.forEach(header => {
+      header.addEventListener('click', () => {
+        const field = header.dataset.sort;
+        
+        if (currentSort.field === field) {
+          currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+          currentSort.field = field;
+          currentSort.direction = field === 'date' ? 'desc' : 'asc';
+        }
+        
+        sortableHeaders.forEach(h => {
+          const icon = h.querySelector('i');
+          if (h.dataset.sort === currentSort.field) {
+            icon.className = currentSort.direction === 'asc' ? 
+              'fas fa-sort-up ml-1' : 'fas fa-sort-down ml-1';
+          } else {
+            icon.className = 'fas fa-sort ml-1';
+          }
+        });
+        
+        renderNotes();
+      });
+    });
+
+    // View toggle functionality
+    tableViewBtn.addEventListener('click', () => {
+      currentView = 'table';
+      tableViewBtn.classList.add('bg-white', 'shadow-sm');
+      cardViewBtn.classList.remove('bg-white', 'shadow-sm');
+      renderNotes();
+    });
+
+    cardViewBtn.addEventListener('click', () => {
+      currentView = 'card';
+      cardViewBtn.classList.add('bg-white', 'shadow-sm');
+      tableViewBtn.classList.remove('bg-white', 'shadow-sm');
+      renderNotes();
+    });
+
+    // Category filter functionality
+    categoryFilter.addEventListener('change', (e) => {
+      categoryFilterValue = e.target.value;
+      currentPage = 1;
+      renderNotes();
+    });
+
+    // Create new category
+    createCategoryBtn.addEventListener('click', () => {
+      const newCategory = newCategoryInput.value.trim().toLowerCase();
+      if (!newCategory) {
+        showToast('Please enter a category name!');
+        newCategoryInput.focus();
+        return;
+      }
+      
+      if (categories.includes(newCategory)) {
+        showToast('Category already exists!');
+        return;
+      }
+      
+      categories.push(newCategory);
+      localStorage.setItem('categories', JSON.stringify(categories));
+      initializeCategories();
+      newCategoryInput.value = '';
+      showToast('Category created successfully!');
+    });
+
+    // Add category from dropdown
+    addCategoryBtn.addEventListener('click', () => {
+      const newCategory = prompt('Enter new category name:');
+      if (newCategory && newCategory.trim()) {
+        const category = newCategory.trim().toLowerCase();
+        
+        if (categories.includes(category)) {
+          showToast('Category already exists!');
+          return;
+        }
+        
+        categories.push(category);
+        localStorage.setItem('categories', JSON.stringify(categories));
+        initializeCategories();
+        showToast('Category created successfully!');
+      }
+    });
+
+    // Delete category
+    deleteCategoryBtn.addEventListener('click', () => {
+      const selectedCategory = categorySelect.value;
+      
+      if (selectedCategory === 'general') {
+        showToast('Cannot delete the default "General" category!');
+        return;
+      }
+      
+      const isCategoryInUse = notes.some(note => note.category === selectedCategory);
+      if (isCategoryInUse) {
+        if (confirm(`The category "${selectedCategory}" is in use. Deleting it will reassign all related notes to "General". Continue?`)) {
+          notes = notes.map(note => 
+            note.category === selectedCategory 
+              ? { ...note, category: 'general' }
+              : note
+          );
+          categories = categories.filter(category => category !== selectedCategory);
+          localStorage.setItem('notes', JSON.stringify(notes));
+          localStorage.setItem('categories', JSON.stringify(categories));
+          initializeCategories();
+          renderNotes();
+          showToast(`Category "${selectedCategory}" deleted, notes reassigned to General`);
+        }
+        return;
+      }
+      
+      if (confirm(`Are you sure you want to delete the "${selectedCategory}" category?`)) {
+        categories = categories.filter(category => category !== selectedCategory);
+        localStorage.setItem('categories', JSON.stringify(categories));
+        initializeCategories();
+        renderNotes();
+        showToast(`Category "${selectedCategory}" deleted successfully!`);
+      }
+    });
+
+    // Review Note
+    function reviewNote(index) {
+      const note = notes[index];
+      modalContent.textContent = note.content;
+      modalCategory.textContent = note.category.charAt(0).toUpperCase() + note.category.slice(1);
+      modalCategory.className = `category-tag ${getCategoryColor(note.category)}`;
+      modalDate.textContent = formatDate(note.date);
+      
+      reviewModal.classList.remove('hidden');
+      setTimeout(() => {
+        reviewModal.querySelector('.modal').classList.add('modal-open');
+        reviewModal.classList.add('modal-open');
+      }, 10);
+    }
+
+    // Close Modal
+    function closeModal() {
+      reviewModal.querySelector('.modal').classList.remove('modal-open');
+      reviewModal.classList.remove('modal-open');
+      setTimeout(() => {
+        reviewModal.classList.add('hidden');
+      }, 300);
+    }
+
+    closeModalBtn.addEventListener('click', closeModal);
+
+    reviewModal.addEventListener('click', (e) => {
+      if (e.target === reviewModal) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !reviewModal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // Pagination controls
+    prevPageBtn.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderNotes();
+      }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+      const filteredNotes = filterNotes();
+      const totalPages = Math.ceil(filteredNotes.length / notesPerPage);
+      
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderNotes();
+      }
+    });
+
+    // Copy Note
+    function copyNote(index) {
+      navigator.clipboard.writeText(notes[index].content);
+      showToast('Note copied to clipboard!');
+    }
+
+    // Edit Note
+    function editNote(index) {
+      const newText = prompt('Edit your note:', notes[index].content);
+      if (newText !== null && newText.trim() !== '') {
+        notes[index].content = newText.trim();
+        notes[index].date = new Date().toISOString();
+        localStorage.setItem('notes', JSON.stringify(notes));
+        renderNotes();
+        showToast('Note updated successfully!');
+      }
+    }
+
+    // Delete Note
+    function deleteNote(index) {
+      if (confirm('Are you sure you want to delete this note?')) {
+        notes.splice(index, 1);
+        localStorage.setItem('notes', JSON.stringify(notes));
+        renderNotes();
+        showToast('Note deleted successfully!');
+      }
+    }
+
+    // Initialize with sample data if empty
+    if (notes.length === 0) {
+      const sampleNotes = [
+        {
+          id: '1',
+          content: 'Welcome to your new Notes App! This is your first note.',
+          category: 'general',
+          date: new Date().toISOString()
+        },
+        {
+          id: '2',
+          content: 'You can search, sort, and organize all your notes here.',
+          category: 'general',
+          date: new Date(Date.now() - 86400000).toISOString()
+        },
+        {
+          id: '3',
+          content: 'Remember to finish the quarterly report by Friday.',
+          category: 'work',
+          date: new Date(Date.now() - 172800000).toISOString()
+        },
+        {
+          id: '4',
+          content: 'Grocery list: Milk, Eggs, Bread, Fruits',
+          category: 'personal',
+          date: new Date(Date.now() - 259200000).toISOString()
+        }
+      ];
+      notes = sampleNotes;
+      localStorage.setItem('notes', JSON.stringify(notes));
+    }
+
+    // Initialize categories
+    initializeCategories();
+
+    // Initial render
+    renderNotes();
+  </script>
+
+</body>
+</html>
